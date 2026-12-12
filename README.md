@@ -7,6 +7,14 @@ A Christmas tree carved from 488 seven-cube chairs, laid down by the 3D chair su
 
 By Kathryn Cramer, made with Claude (claude.ai) and Claude Code, December 2026.
 
+## Backstory
+
+From Kathryn Cramer's Bluesky post, 12 December 2026:
+
+<p><img src="photos/tree_2020.jpg" width="48%" alt="An 11-foot Christmas tree in a studio, built from interlocking curved panels spray-painted in bright greens, reds, oranges, yellows and blues with stencilled hands, polka dots and townhouses, lit by hanging coloured lamps and a purple LED strip at its base."> <img src="photos/kathryn_2020.jpg" width="48%" alt="Kathryn Cramer, in a bear-face mask, blue headphones and an arm sling, taking a mirror selfie while sitting cross-legged in front of the painted panels of the tree."></p>
+
+> Backstory on the tessellation Christmas Tree. In 2020, at The Juncyards in Toronto, and during the deep pandemic made an 11 ft high Christmas tree from spray painted room divider tiles. And just after I finished it, I shattered my elbow falling on the ice. Took 6 weeks.
+
 ## What it is
 
 - **Tiling.**
