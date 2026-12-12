@@ -1,0 +1,4 @@
+chair44_tree.gif, checked as three consecutive loops (seam included):
+strict 32px tiles      worst 3 flashes/s (at 3.6 s), largest one-frame step 0.661  ->  PASS
+wcag 640x360 windows   worst 0 flashes/s (at 0.0 s), largest one-frame step 0.047  ->  PASS
+744 frames checked

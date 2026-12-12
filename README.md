@@ -2,6 +2,8 @@
 
 A Christmas tree carved from 488 seven-cube chairs, laid down by the 3D chair substitution rule. A simulated annealer decides which chairs light up. When it runs hot the lights churn. As it cools they freeze into a sparse pattern in which no two lit neighbours share a colour. Then it reheats and starts again.
 
+<p align="center"><img src="video/chair44_tree.gif" width="480" alt="The Chair44 Christmas tree turning slowly: a cone of seven-cube chairs whose lights flicker in red, gold, blue and white while the annealer is hot, then settle into a sparse pattern as it cools."></p>
+
 **Live page:** https://kathrync.github.io/chair44-tree/ (drag to orbit)
 **Videos:** [`video/chair44_tree_portrait.mp4`](video/chair44_tree_portrait.mp4) (1080×1350) and [`video/chair44_tree_square.mp4`](video/chair44_tree_square.mp4) (1080×1080), each 32 s, two annealing cycles.
 
@@ -34,7 +36,7 @@ From Kathryn Cramer's Bluesky post, 12 December 2026:
 
 ## Photosensitivity
 
-- **The videos pass a strict flash check.** No 32-pixel tile changes luminance more than 3 times per second. They also pass the WCAG 2.3.1 general-flash test (`video/flash_check_*.txt`).
+- **The videos pass a strict flash check.** No 32-pixel tile changes luminance more than 3 times per second. They also pass the WCAG 2.3.1 general-flash test (`video/flash_check_*.txt`). The README animation (`video/chair44_tree.gif`, 16 s, 15 fps, frames blended and the loop seam crossfaded) passes both, checked over three consecutive loops.
 - **The live page uses the same settings,** with two changes from the first version:
   - a lit chair that changes colour no longer dips to dark for an instant;
   - lights fade at 4 per second instead of 14.
