@@ -1,0 +1,3 @@
+strict 32px tiles      worst 3 flashes/s (at 23.0 s), largest one-frame step 0.758  ->  PASS
+wcag 640x360 windows   worst 0 flashes/s (at 0.0 s), largest one-frame step 0.033  ->  PASS
+960 frames checked

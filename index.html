@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chair44 Christmas tree</title>
+<meta name="description" content="A 3D Christmas tree built from seven-cube chair tiles placed by the chair substitution rule, shown at night. Simulated annealing on the tiles' contact graph decides which tiles light up and in what colour, so each accepted move appears as a blink. Drag to orbit, and use the temperature and speed sliders or auto anneal cycle to watch the lights freeze and melt. Like a generative holiday ornament or an Ising-model light show.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060d1a;--ink:#eef2f7;--dim:#a6b6cc;--acc:#ffc83d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 35%,#132744,#060d1a 72%);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
+canvas{display:block;position:fixed;inset:0;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{position:fixed;top:0;left:0;right:0;padding:16px 20px;pointer-events:none;z-index:2}
+h1{font:700 clamp(30px,5vw,46px)/1.05 Fraunces,Georgia,serif;margin:0}
+header p{margin:8px 0 0;color:var(--dim);max-width:48ch;font-size:15px}
+</style>
+<header>
+<h1>Chair44 tree</h1>
+<p>Built from <b id="nt">…</b> seven-cube chairs laid down by the chair substitution rule. A simulated annealer decides which ones light up, and every move it accepts shows as a blink.</p>
+</header>
+<canvas id="c"></canvas>
+<style>
+footer{position:fixed;left:0;right:0;bottom:0;padding:28px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:linear-gradient(transparent,#060d1ae0 45%);z-index:2}
+button{font:600 15px/1 "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #ffffff38;background:#ffffff14;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:#1d1400;border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}
+input[type=range]{width:120px;height:44px;accent-color:var(--acc)}
+#stat{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;flex-basis:100%}
+</style>
+<footer>
+<button id="cyc" aria-pressed="true">Auto anneal</button>
+<button id="heat">Reheat</button>
+<label>Temp <input id="tmp" type="range" min="0" max="93" value="40"></label>
+<label>Speed <input id="spd" type="range" min="1" max="50" value="50"></label>
+<span id="stat"></span>
+</footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+// ---- chair substitution: a chair of size S splits into 8 chairs of size S/2 ----
+let tiles=[{o:[0,0,0],S:32,m:[1,1,1]}];
+for(let l=0;l<4;l++){
+  const nx=[];
+  for(const t of tiles){
+    const h=t.S/2;
+    nx.push({o:t.o.map(v=>v+h/2),S:h,m:t.m});            // centre child, same orientation
+    for(let q=0;q<8;q++){
+      const b=[q&1,(q>>1)&1,(q>>2)&1];
+      if(b[0]===t.m[0]&&b[1]===t.m[1]&&b[2]===t.m[2])continue;
+      nx.push({o:t.o.map((v,i)=>v+b[i]*h),S:h,m:b.map(x=>1-x)}); // corner child, notch toward centre
+    }
+  }
+  tiles=nx;
+}
+// expand each size-2 chair into its 7 unit cubes
+const cubesOf=(o,m)=>{const c=[];for(let q=0;q<8;q++){const b=[q&1,(q>>1)&1,(q>>2)&1];if(b[0]===m[0]&&b[1]===m[1]&&b[2]===m[2])continue;c.push([o[0]+b[0],o[1]+b[1],o[2]+b[2]])}return c};
+
+// ---- carve the tree ----
+const AX=11.5,AZ=11.5,Y0=3,H=27;
+const sel=[];
+for(const t of tiles){
+  const cs=cubesOf(t.o,t.m);
+  const c=[0,1,2].map(i=>cs.reduce((s,p)=>s+p[i],0)/7+.5);
+  const r=Math.hypot(c[0]-AX,c[2]-AZ);
+  let kind=-1;
+  if(c[1]<Y0){if(r<2.4)kind=1}
+  else{const f=(c[1]-Y0)/H;if(f<=1){const R=(10.6*(1-f)+.8)*(1-.26*((f*3.4)%1));if(r<=R)kind=0}}
+  if(kind>=0)sel.push({cs,c,kind});
+}
+const K=(x,y,z)=>(x+8)+64*((y+8)+64*(z+8));
+const owner=new Map();
+sel.forEach((t,i)=>{for(const p of t.cs)owner.set(K(...p),i)});
+const ownTree=p=>owner.get(K(p[0],p[1],p[2]));
+
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+const hash=i=>{let x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const greens=['#1f5a34','#236b3c','#1a4d2e','#2b7a46','#174427'].map(hex);
+const browns=['#5a3a22','#6b4529','#4d311c'].map(hex);
+const LIGHTS=[null,hex('#ff3b3b'),hex('#ffc83d'),hex('#4fa8ff'),hex('#fff1d0')];
+
+// ---- geometry: exposed faces per chair, seams inset between different chairs ----
+const E=.045;
+function build(list,own,colorOf){
+  const P=[],N=[],B=[],I=[],rng=[];
+  list.forEach((t,id)=>{
+    const v0=P.length/3;t.exp=[];
+    const col=colorOf(t,id);
+    for(const [x,y,z] of t.cs){
+      const c=[x,y,z];
+      for(let a=0;a<3;a++)for(const s of [1,-1]){
+        const n=[x,y,z];n[a]+=s;const o=own(n);
+        if(o===id)continue;
+        if(o===undefined)t.exp.push([x,y,z,a,s]);
+        const u=(a+1)%3,v=(a+2)%3;
+        const same=(ax,d)=>{const q=[x,y,z];q[ax]+=d;return own(q)===id};
+        const u0=c[u]+(same(u,-1)?0:E),u1=c[u]+1-(same(u,1)?0:E);
+        const w0=c[v]+(same(v,-1)?0:E),w1=c[v]+1-(same(v,1)?0:E);
+        const pl=c[a]+(s>0?1:0)-s*E;
+        let cr=[[u0,w0],[u1,w0],[u1,w1],[u0,w1]];if(s<0)cr=cr.reverse();
+        const b=P.length/3;
+        for(const [cu,cv] of cr){const q=[0,0,0];q[a]=pl;q[u]=cu;q[v]=cv;P.push(...q);const nn=[0,0,0];nn[a]=s;N.push(...nn);B.push(...col)}
+        I.push(b,b+1,b+2,b,b+2,b+3);
+      }
+    }
+    rng.push([v0,P.length/3-v0]);
+  });
+  const g=new THREE.BufferGeometry();
+  const nv=P.length/3;
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+  g.setAttribute('base',new THREE.Float32BufferAttribute(B,3));
+  g.setAttribute('lc',new THREE.BufferAttribute(new Float32Array(nv*3),3));
+  g.setAttribute('g',new THREE.BufferAttribute(new Float32Array(nv),1));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));
+  return {g,rng};
+}
+const tree=build(sel,ownTree,(t,id)=>t.kind?browns[id%3]:greens[Math.floor(hash(id)*5)]);
+
+const mat=new THREE.ShaderMaterial({
+  vertexShader:`attribute vec3 base;attribute vec3 lc;attribute float g;varying vec3 vB,vL,vN;varying float vG;
+  void main(){vB=base;vL=lc;vG=g;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 vB,vL,vN;varying float vG;
+  void main(){vec3 n=normalize(vN);
+  float d=.3+.62*max(dot(n,normalize(vec3(.5,.8,.6))),0.)+.28*max(dot(n,normalize(vec3(-.6,.25,-.5))),0.);
+  vec3 c=vB*d*(1.-.75*vG)+vL*vG*(.8+.3*d);gl_FragColor=vec4(c,1.);}`
+});
+
+// ---- scene ----
+const cv=document.getElementById('c');
+const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(38,1,.5,500);
+cam.position.set(AX+52,26,AZ+52);
+const ctl=new OrbitControls(cam,cv);
+ctl.target.set(AX,15,AZ);ctl.enableDamping=true;ctl.enablePan=false;ctl.minDistance=25;ctl.maxDistance=160;
+ctl.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;ctl.autoRotateSpeed=.7;
+scene.add(new THREE.Mesh(tree.g,mat));
+const ground=new THREE.Mesh(new THREE.CircleGeometry(22,64),new THREE.MeshBasicMaterial({color:0x0c1a30}));
+ground.rotation.x=-Math.PI/2;ground.position.set(AX,-.02,AZ);scene.add(ground);
+
+// gold chair on top
+const starT=[{cs:cubesOf([0,0,0],[1,1,1])}];
+const starSet=new Set(starT[0].cs.map(p=>p.join()));
+const star=build(starT,p=>starSet.has(p.join())?0:undefined,()=>hex('#ffd25a'));
+{const lc=star.g.attributes.lc.array,gg=star.g.attributes.g.array;for(let i=0;i<gg.length;i++){gg[i]=.55;lc.set(hex('#ffcf4a'),i*3)}}
+star.g.translate(-.857,-.857,-.857);
+const starM=new THREE.Mesh(star.g,mat);
+const starG=new THREE.Group();starG.add(starM);
+starM.rotation.set(Math.atan(Math.SQRT1_2)+Math.PI,0,Math.PI/4); // notch points up
+starG.position.set(AX,Y0+H+2.2,AZ);starG.scale.setScalar(1.5);scene.add(starG);
+
+// ---- lights: surface chairs only ----
+const surf=[];sel.forEach((t,i)=>{if(t.kind===0&&t.exp.some(e=>!(e[3]===1&&e[4]<0)))surf.push(i)});
+const sIdx=new Map(surf.map((ti,i)=>[ti,i]));
+const nb=surf.map(()=>new Set());
+sel.forEach((t,i)=>{if(!sIdx.has(i))return;for(const [x,y,z] of t.cs)for(let a=0;a<3;a++)for(const s of [1,-1]){const n=[x,y,z];n[a]+=s;const o=ownTree(n);if(o!==undefined&&o!==i&&sIdx.has(o))nb[sIdx.get(i)].add(sIdx.get(o))}});
+const NB=nb.map(s=>[...s]);
+const NS=surf.length;
+document.getElementById('nt').textContent=sel.length;
+
+// halo sprites at each light's outward face
+const hp=new Float32Array(NS*3),hc=new Float32Array(NS*3),hg=new Float32Array(NS);
+surf.forEach((ti,i)=>{
+  const t=sel[ti];
+  const e=t.exp.find(e=>e[3]!==1)||t.exp.find(e=>e[4]>0)||t.exp[0];
+  const [x,y,z,a,s]=e;const p=[x+.5,y+.5,z+.5];p[a]+=s*.85;hp.set(p,i*3);
+});
+const hgeo=new THREE.BufferGeometry();
+hgeo.setAttribute('position',new THREE.BufferAttribute(hp,3));
+hgeo.setAttribute('col',new THREE.BufferAttribute(hc,3));
+hgeo.setAttribute('g',new THREE.BufferAttribute(hg,1));
+const hmat=new THREE.ShaderMaterial({uniforms:{uS:{value:100}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:`uniform float uS;attribute vec3 col;attribute float g;varying vec3 vc;varying float vg;
+  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=g*uS/(-mv.z);vc=col;vg=g;}`,
+  fragmentShader:`varying vec3 vc;varying float vg;void main(){float d=length(gl_PointCoord-.5)*2.;float a=exp(-d*d*5.)*vg*.85;if(a<.01)discard;gl_FragColor=vec4(vc,a);}`});
+scene.add(new THREE.Points(hgeo,hmat));
+
+// ---- annealer: lit tiles want to be sparse and unlike their neighbours ----
+const HF=1.0,JL=.9,JS=2.5;
+const st=new Int8Array(NS),disp=new Float32Array(NS),cur=new Int8Array(NS).fill(1);
+const local=(i,s)=>{if(!s)return 0;let e=-HF;for(const j of NB[i]){const sj=st[j];if(sj){e+=JL;if(sj===s)e+=JS}}return e};
+let T=3;
+function step(){
+  const i=(Math.random()*NS)|0,o=st[i];
+  let s=(Math.random()*4)|0;if(s>=o)s++;
+  const d=local(i,s)-local(i,o);
+  if(d<=0||Math.random()<Math.exp(-d/T)){st[i]=s;if(s)cur[i]=s}   // flash-safe: no instant dip when a lit chair changes colour
+}
+function energy(){let e=0,lit=0;for(let i=0;i<NS;i++){if(!st[i])continue;lit++;e-=HF;for(const j of NB[i])if(j>i&&st[j]){e+=JL;if(st[j]===st[i])e+=JS}}return [e,lit]}
+for(let i=0;i<NS;i++)st[i]=Math.random()<.4?1+((Math.random()*4)|0):0;
+
+// ---- controls ----
+const $=id=>document.getElementById(id);
+let auto=true,t0=performance.now();
+const manualT=()=>.05*Math.pow(80,$('tmp').value/100);
+const sweeps=()=>.3*Math.pow(60,$('spd').value/100);
+const sched=t=>{const p=(t%16)/16;if(p<.06)return 3;return Math.max(.18,3*Math.pow(.18/3,(p-.06)/.55))};
+$('cyc').onclick=()=>{auto=!auto;$('cyc').setAttribute('aria-pressed',auto);if(auto)t0=performance.now()};
+$('tmp').oninput=()=>{auto=false;$('cyc').setAttribute('aria-pressed','false')};
+$('heat').onclick=()=>{if(auto)t0=performance.now();else for(let i=0;i<NS;i++)st[i]=Math.random()<.5?1+((Math.random()*4)|0):0};
+
+function resize(){
+  const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+  ren.setPixelRatio(dpr);ren.setSize(w,h,false);cam.aspect=w/h;
+  cam.position.sub(ctl.target).setLength(w<h?95:72).add(ctl.target);
+  cam.updateProjectionMatrix();
+  hmat.uniforms.uS.value=2.6*h*dpr/(2*Math.tan(THREE.MathUtils.degToRad(cam.fov/2)));
+}
+const ro=new ResizeObserver(resize);ro.observe(document.body);resize();
+
+const gA=tree.g.attributes.g,lA=tree.g.attributes.lc;
+let last=performance.now(),acc=0,fc=0;
+const GLOW=+(new URLSearchParams(location.search).get('glow')||4);   // flash-safe fade rate (was 14/s)
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  T=auto?sched((now-t0)/1000):manualT();
+  acc+=dt*sweeps()*NS;let k=acc|0;acc-=k;while(k-->0)step();
+  const r=1-Math.exp(-dt*GLOW);let dirty=false;
+  for(let i=0;i<NS;i++){
+    const d=(st[i]?1:0)-disp[i];
+    if(Math.abs(d)<.003&&!(st[i]&&hg[i]!==disp[i]))continue;
+    disp[i]+=d*r;dirty=true;
+    const [v0,n]=tree.rng[surf[i]],col=LIGHTS[cur[i]];
+    for(let v=v0;v<v0+n;v++){gA.array[v]=disp[i];lA.array[v*3]=col[0];lA.array[v*3+1]=col[1];lA.array[v*3+2]=col[2]}
+    hg[i]=disp[i];hc.set(col,i*3);
+  }
+  if(dirty){gA.needsUpdate=lA.needsUpdate=true;hgeo.attributes.g.needsUpdate=hgeo.attributes.col.needsUpdate=true}
+  if(ctl.autoRotate)starG.rotation.y+=dt*.8;
+  if(++fc%12===0){const [e,lit]=energy();$('stat').textContent=`T ${T.toFixed(2)} · ${lit} of ${NS} surface chairs lit · energy ${e.toFixed(1)}`}
+  ctl.update();ren.render(scene,cam);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body></html>
