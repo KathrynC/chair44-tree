@@ -30,6 +30,7 @@ From Kathryn Cramer's Bluesky post, 12 December 2026:
 **After Chair44.** The tile here is the plain, undecorated chair. Chair44 itself is the chair *with face decorations*, and the decorations are what make it a strongly aperiodic monotile:
 - Ioannis Tsiokos, "A Strongly Aperiodic Monotile in Three Dimensions", [arXiv:2609.19214](https://arxiv.org/abs/2609.19214) (2026)
 - Felix Flicker, "Matching Rules for a Three-Dimensional Strongly Aperiodic Monotile", [arXiv:2609.23783](https://arxiv.org/abs/2609.23783) (2026)
+- Tsiokos's repository, with the exact solid, verification code and Lean formalisation: [ioannist/six-birds-tiles](https://github.com/ioannist/six-birds-tiles)
 
 ## Photosensitivity
 
